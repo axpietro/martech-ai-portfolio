@@ -12,7 +12,7 @@ flowchart LR
   API[Edge Function api<br/>Deno + TypeScript] --> DB[(Postgres<br/>Supabase)]
   API -->|token| GW[Worker Cloudflare] --> LLM[Llama 3.3 70B]
   API -.opcional.-> CLAUDE[API do Claude]
-  API -->|upsert em lote| HS[HubSpot]
+  API -->|webhook| MH[Make] -->|criar ou atualizar| HS[HubSpot]
 ```
 
 ## Os seis módulos pedidos
@@ -22,7 +22,7 @@ flowchart LR
 | Marketing Intelligence | `web/`, `002_functions.sql` |
 | Agente de IA | `agent.ts`, `ai.ts`, `mcp-server/` |
 | Automação de leads | `leads.ts`, `core.ts`, `automations/` |
-| HubSpot | `hubspot.ts` (simulação até haver token) |
+| HubSpot | `hubspot.ts` (via cenário do Make; API v3 se houver token) |
 | Tracking e atribuição | `web/tracker.js`, `attribution_report` |
 | Eventos | rotas `/events/*`, `event_report` |
 

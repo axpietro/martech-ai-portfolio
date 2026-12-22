@@ -109,7 +109,7 @@ export async function overview(days: number) {
     campaigns: campaigns.map((c: any) => ({ ...c, utm_campaign: links.find((x) => x.id === c.campaign_id)?.utm_campaign })), daily, attribution, events,
     funnel: { page_view, form_start, generate_lead }, actions, leads: (leads as any[]).map(shield), runs, creatives,
     registrations: registrations.map((x) => ({ slug: x.events.slug, name: maskName(x.leads.name), company: x.leads.company, at: x.created_at, checked_in_at: x.checked_in_at })),
-    integrations: { hubspot: Deno.env.get('HUBSPOT_TOKEN') ? 'live' : 'off', make: !!(await secret('make_webhook_url')) },
+    integrations: { hubspot: Deno.env.get('HUBSPOT_TOKEN') || await secret('make_hubspot_webhook') ? 'live' : 'off', make: !!(await secret('make_webhook_url')) },
   };
 }
 

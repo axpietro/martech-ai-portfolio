@@ -9,7 +9,7 @@ Operação de marketing B2B de uma empresa fictícia de viagens e despesas corpo
 | Tela | Função |
 |---|---|
 | Hoje | problemas detectados por regras viram decisões; aprovar altera a verba ou gera anúncios com IA, com desfazer |
-| Leads | nota com o motivo de cada ponto, jornada de eventos, cadastro manual, envio ao HubSpot (com token) |
+| Leads | nota com o motivo de cada ponto, jornada de eventos, cadastro manual, envio ao HubSpot (via Make) |
 | Campanhas | gasto e retorno, primeiro x último toque, avaliação de anúncios por IA, gerador de UTM |
 | Automações | cada execução passo a passo; disparo real do cenário no Make |
 | Eventos | inscrição pelo site, ingresso, check-in e retorno |

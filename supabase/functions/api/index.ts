@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
   const path = url.pathname.replace(/^.*?\/api(?=\/|$)/, '') || '/';
   const route = `${req.method} ${path}`;
   try {
-    if (route === 'GET /health') return json({ ok: true, hubspot: Deno.env.get('HUBSPOT_TOKEN') ? 'live' : 'dry_run', claude: !!Deno.env.get('ANTHROPIC_API_KEY') });
+    if (route === 'GET /health') return json({ ok: true, hubspot: Deno.env.get('HUBSPOT_TOKEN') || await secret('make_hubspot_webhook') ? 'live' : 'dry_run', claude: !!Deno.env.get('ANTHROPIC_API_KEY') });
     if (route === 'GET /dashboard') {
       await limit(req, 'dashboard', 60);
       const days = Number(url.searchParams.get('days') ?? 30);

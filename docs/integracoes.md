@@ -1,14 +1,17 @@
 # Como conectar o que depende de credenciais
 
-## HubSpot (hoje em simulação)
+## HubSpot (ativo, via Make)
 
-Na conta de demonstração já existem as 7 propriedades `martech_*` e 5 contatos fictícios, criados pelo conector do HubSpot no Claude, não pela API deste projeto.
-1. Criar as propriedades de contato (texto, exceto a nota, que é número): `martech_lead_score`, `martech_temperature`, `martech_segment`, `martech_utm_source`, `martech_utm_medium`, `martech_utm_campaign`, `martech_sales_rep`.
-2. Em Settings → Integrations, criar um app privado com os escopos `crm.objects.contacts.read` e `crm.objects.contacts.write`.
-3. No Supabase (Edge Functions → Secrets), criar `HUBSPOT_TOKEN`. Não cole o token em código ou chat.
-4. `curl -X POST $API_URL/hubspot/sync -H "x-admin-key: $ADMIN_KEY" -d '{"limit":10}'`
+O botão "Enviar ao HubSpot", na ficha do lead (pede a chave do operador), chama a API, que envia o contato a um segundo cenário do Make: webhook → HubSpot (criar ou atualizar por e-mail) → resposta com o ID. A conexão é por OAuth, sem token no código. O endereço do webhook fica na tabela `app_secrets`.
 
-Com o token configurado, a ficha de cada lead ganha o botão "Enviar ao HubSpot" (pede a chave do operador). Há cerca de 800 leads fictícios na base; envie um de cada vez ou em lotes pequenos. O envio real ainda não foi testado contra o HubSpot.
+- Vão para o contato: nome, empresa, cargo, nota, temperatura, segmento, UTMs e vendedor (propriedades `martech_*`).
+- Os dados fictícios usam o domínio `.example`; no envio ele vira `.example.com`, que também é reservado para testes.
+- Cada envio gasta 3 operações do plano gratuito do Make; o envio em lote para em 5 leads.
+- O acesso pode ser revogado no Make, em Credentials.
+
+Testado em 22/12/2026 com dois leads fictícios, conferidos no HubSpot.
+
+Caminho alternativo, sem o Make: criar um app privado no HubSpot com os escopos `crm.objects.contacts.read` e `.write` e salvar `HUBSPOT_TOKEN` nos Secrets do Supabase. A API passa a usar o upsert em lote da v3. Esse caminho não foi testado.
 
 ## API do Claude (opcional, paga)
 Secret `ANTHROPIC_API_KEY` (e `CLAUDE_MODEL`, se quiser). Defina um limite de gasto no console antes.
