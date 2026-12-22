@@ -32,6 +32,6 @@ python3 scripts/weekly_report.py 7
 5. Ajustar a URL em `web/config.js`.
 
 ## Documentação
-[Arquitetura](docs/arquitetura.md) · [Métricas](docs/metricas.md) · [Segurança](docs/seguranca.md) · [Ferramentas e custos](docs/ferramentas-e-custos.md) · [Integrações](docs/integracoes.md) · [Entrevista](docs/entrevista.md) · [Automações](automations/README.md) · [MCP](mcp-server/README.md)
+[Arquitetura](docs/arquitetura.md) · [Métricas](docs/metricas.md) · [Segurança](docs/seguranca.md) · [Ferramentas e custos](docs/ferramentas-e-custos.md) · [Integrações](docs/integracoes.md) · [Automações](automations/README.md) · [MCP](mcp-server/README.md)
 
 Projeto construído com auxílio de IA (Claude).
