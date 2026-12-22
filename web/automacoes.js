@@ -6,9 +6,16 @@ const open = new Set();
 
 function runs(list) {
   if (!list.length) return '<p class="muted pad">Nenhuma execução ainda. Envie um contato para ver a primeira.</p>';
-  return `<ul class="runs">${list.map((r) => `<li><details data-run="${r.id}" ${open.has(r.id) ? 'open' : ''}>
+  // Recusas seguidas viram uma linha só, para não esconder os contatos que entraram.
+  const rows = [];
+  for (const r of list) {
+    const last = rows.at(-1);
+    if (r.status === 'error' && last?.status === 'error') last.times += 1;
+    else rows.push({ ...r, times: 1 });
+  }
+  return `<ul class="runs">${rows.map((r) => `<li><details data-run="${r.id}" ${open.has(r.id) ? 'open' : ''}>
     <summary><span class="dot ${r.status === 'success' ? 'good' : 'crit'}" title="${r.status === 'success' ? 'Concluída' : 'Falhou'}"></span><b>${esc(source(r.source))}</b>
-      <span>${r.lead ? esc(r.lead.name) + (r.lead.company ? ', ' + esc(r.lead.company) : '') : 'Contato recusado'}</span>
+      <span>${r.lead ? esc(r.lead.name) + (r.lead.company ? ', ' + esc(r.lead.company) : '') : r.times > 1 ? r.times + ' contatos recusados' : 'Contato recusado'}</span>
       <span class="num">${r.duration_ms != null ? num(r.duration_ms / 1000) + ' s' : ''}</span><time>${moment(r.created_at)}</time></summary>
     <ol class="steps">${r.steps.map((s) => `<li class="${s.status === 'error' ? 'crit' : ''}"><b>${esc(s.name)}</b><span>${esc(s.name === 'Recebido' ? source(s.detail) : s.detail)}</span><time>${s.ms != null ? num(s.ms) + ' ms' : ''}</time></li>`).join('')}</ol>
     ${r.lead_id && r.lead ? `<a href="#leads/${r.lead_id}">Ver o lead</a>` : ''}</details></li>`).join('')}</ul>`;

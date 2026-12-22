@@ -146,7 +146,7 @@ dialog::backdrop{background:rgb(21 35 31/.5)}
   .metric b{font-size:23px}
   .decision{grid-template-columns:1fr}.decision .row{justify-content:flex-start}
   .filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}
-  .runs summary{grid-template-columns:auto auto minmax(0,1fr)}.runs summary .num,.runs summary time{grid-column:3}
+  .runs summary{grid-template-columns:auto auto minmax(0,1fr)}.runs summary .num{display:none}.runs summary time{grid-column:3}
   .steps li{grid-template-columns:1fr auto}.steps li span{grid-column:1/-1;order:3}
   #toast{bottom:84px}
 }

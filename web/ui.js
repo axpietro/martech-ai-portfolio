@@ -11,7 +11,8 @@ export const moment = (s) => new Date(s).toLocaleString('pt-BR', { day: '2-digit
 export const PLATFORM = { google_ads: 'Google Ads', meta_ads: 'Meta Ads', linkedin_ads: 'LinkedIn', email: 'E-mail', event: 'Evento', organic: 'Orgânico' };
 export const STAGE = { new: 'Novo', mql: 'Qualificado', sql: 'Em vendas', opportunity: 'Oportunidade', customer: 'Cliente', lost: 'Perdido' };
 export const HEAT = { hot: 'Quente', warm: 'Morno', cold: 'Frio' };
-export const origin = (s, m) => s ? `${s}${m ? ' / ' + m : ''}` : 'direto';
+const MANUAL = { indicacao: 'indicação', outbound: 'prospecção' };
+export const origin = (s, m) => s ? `${MANUAL[s] ?? s}${m ? ' / ' + m : ''}` : 'direto';
 
 export const state = { data: null, days: 30 };
 export const key = {

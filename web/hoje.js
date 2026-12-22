@@ -10,13 +10,15 @@ export const periodPicker = () => `<label class="period">Período<select name="d
 
 function metric(label, field, fmt, better) {
   const now = state.data.totals[field], before = state.data.previous_totals[field];
-  let delta = '<em>sem base anterior</em>';
-  if (now != null && before) {
+  // Sem venda no período o retorno não é zero, é desconhecido: a venda leva semanas para fechar.
+  const unsold = field === 'roas' && !now;
+  let delta = `<em>${unsold ? 'sem vendas no período' : 'sem base anterior'}</em>`;
+  if (!unsold && now != null && before) {
     const p = ((now - before) / before) * 100;
     const tone = better ? ((p > 0) === (better === 'up') ? 'good' : 'crit') : '';
     delta = `<em class="${tone}">${p >= 0 ? '↑' : '↓'} ${Math.abs(p).toFixed(0)}% que o período anterior</em>`;
   }
-  return `<div class="metric"><span>${label}</span><b>${fmt(now)}</b>${delta}</div>`;
+  return `<div class="metric"><span>${label}</span><b>${unsold ? '–' : fmt(now)}</b>${delta}</div>`;
 }
 
 function decision(a) {
