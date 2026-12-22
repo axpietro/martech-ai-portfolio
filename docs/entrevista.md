@@ -32,3 +32,27 @@ Login no painel, consentimento LGPD, proteção contra repetição no webhook, i
 ## Erros reais que valem como história
 - O agente respondia sem consultar ferramentas e ignorava um alerta: o prompt passou a exigir a consulta e a cobertura dos alertas.
 - A regra sugeria escalar uma campanha com fadiga de criativo: agora só sugere escala sem outros alertas.
+
+
+## Roteiro de apresentação (cerca de 5 minutos)
+
+Abra https://martech-ai-portfolio.vercel.app alguns minutos antes e clique em **Apresentar**. As setas do teclado avançam e voltam.
+
+1. **Painel.** "Do clique ao cliente em uma tela." Mostre a rota do funil e o CPL do LinkedIn em vermelho.
+2. **Lead ao vivo.** Envie o CFO e mostre o cartão de embarque (nota, segmento, vendedor). Depois "Mesmo e-mail de novo" (mescla) e "Dados inválidos" (recusa). Abra o JSON se perguntarem sobre API.
+3. **Agente.** "Onde estou desperdiçando verba?" Explique: as regras calculam os números, o modelo só interpreta, e sem IA o painel continua respondendo.
+4. **Atribuição.** LinkedIn gera muita receita no primeiro toque e pouca no último: cortar verba olhando só o último toque seria um erro.
+5. **Eventos.** Inscrição, ingresso, check-in e receita por evento.
+6. **Como foi feito.** Diga com clareza o que funciona, o que é simulado e o que falta.
+
+Se perguntarem "isso é real?": a API, o banco, a IA e o Make são reais; os dados de mídia, leads e eventos são fictícios; o envio ao HubSpot pela API roda em simulação até configurar o token.
+
+As quedas em relação ao período anterior vêm da carga fictícia e de leads recentes que ainda não tiveram tempo de virar cliente.
+
+## Ligar GA4 ou Google Tag Manager
+
+Edite `web/config.js` e preencha `GTM_ID` (GTM-XXXX) **ou** `GA4_ID` (G-XXXX). O `tracker.js` carrega o script e envia `page_view`, `form_start`, `generate_lead` e `event_registration`. No GTM, crie um acionador de evento personalizado para cada nome. Este carregamento ainda não foi testado com uma conta Google.
+
+## Por que não há Zapier
+
+No Zapier, o app Webhooks é premium e exige plano pago. Make e n8n fazem o mesmo papel sem custo neste projeto.

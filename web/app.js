@@ -1,112 +1,130 @@
-const $ = (s) => document.querySelector(s);
-// Tudo que vem da API passa por esc() antes de virar HTML (evita XSS com nomes/empresas enviados por visitantes).
+// Núcleo do painel: dados, navegação e a visão geral. Sem framework e sem build.
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+// Tudo que vem da API passa por esc() antes de virar HTML (evita XSS).
 const esc = (v) => String(v ?? '—').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v) => v == null ? '—' : Number(v).toLocaleString('pt-BR');
-const brl = (v) => v == null ? '—' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-let data, tab = 'geral', lastAnalysis;
+const brl = (v, d = 2) => v == null ? '—' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: d, maximumFractionDigits: d });
+const times = (v) => v == null ? '—' : num(v) + 'x';
+const dm = (d) => d.slice(8, 10) + '/' + d.slice(5, 7);
+let data, notice = '';
+const views = {};
 
-const api = async (path, options) => {
+async function api(path, options) {
   const r = await fetch(window.API_URL + path, options);
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || 'erro ' + r.status);
-  return j;
-};
-const table = (head, rows, cls = '') => `<div class="scroll"><table class="${cls}"><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
-const card = (title, html) => `<section class="card"><h2>${title}</h2>${html}</section>`;
-function kpi(label, key, fmt, lowerIsBetter) {
-  const now = data.totals[key], prev = data.previous_totals[key];
-  let delta = '';
-  if (data.period && now != null && prev) {
-    const p = ((now - prev) / prev) * 100;
-    const good = lowerIsBetter ? p < 0 : p > 0;
-    delta = `<span class="${lowerIsBetter === null ? '' : good ? 'up' : 'down'}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p).toFixed(0)}% vs. anterior</span>`;
-  }
-  return `<div class="card kpi"><span>${label}</span><b>${fmt(now)}</b>${delta}</div>`;
-}
-function line(rows, key, fmt) {
-  const W = 520, H = 180, L = 52, B = 20, max = Math.max(...rows.map((r) => Number(r[key])), 1);
-  const x = (i) => L + (i * (W - L - 8)) / Math.max(rows.length - 1, 1), y = (v) => 8 + (H - B - 8) * (1 - v / max);
-  const day = (d) => d.slice(8, 10) + '/' + d.slice(5, 7);
-  return `<svg viewBox="0 0 ${W} ${H}" role="img">
-    ${[0, .5, 1].map((t) => `<line x1="${L}" x2="${W}" y1="${y(max * t)}" y2="${y(max * t)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(max * t) + 4}" text-anchor="end">${num(Math.round(max * t))}</text>`).join('')}
-    <polyline fill="none" stroke="var(--s1)" stroke-width="2" points="${rows.map((r, i) => `${x(i)},${y(Number(r[key]))}`).join(' ')}"/>
-    ${rows.map((r, i) => `<circle cx="${x(i)}" cy="${y(Number(r[key]))}" r="6" fill="transparent"><title>${day(r.date)}: ${fmt(r[key])}</title></circle>`).join('')}
-    <text x="${L}" y="${H - 4}">${day(rows[0].date)}</text><text x="${W}" y="${H - 4}" text-anchor="end">${day(rows.at(-1).date)}</text></svg>`;
-}
-function bars(rows, fmt, max = Math.max(...rows.flatMap((r) => r.values.map(Number)), 1)) {
-  return rows.map((r) => `<div class="bar"><span>${esc(r.label)}</span><div>${r.values.map((v, i) => `<i class="${i ? 'b2' : ''}" style="width:${(100 * v) / max}%" title="${fmt(v)}"></i>`).join('')}</div><span>${r.values.map(fmt).join('<br>')}</span></div>`).join('');
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(body.error || 'erro ' + r.status), { status: r.status, body });
+  return body;
 }
 
-const views = {
-  geral() {
-    const paid = data.campaigns.filter((c) => Number(c.spend) > 0);
-    return `<div class="grid">${kpi('Investimento', 'spend', brl, null)}${kpi('Leads', 'leads', num, false)}${kpi('CPL', 'cpl', brl, true)}${kpi('Clientes (conversões)', 'customers', num, false)}${kpi('CPA', 'cpa', brl, true)}${kpi('ROAS', 'roas', (v) => v == null ? '—' : v + 'x', false)}</div>
-    <p class="muted">Coorte: clientes e receita são dos leads criados no período; leads recentes ainda não tiveram tempo de fechar.</p>
-    <div class="two">${card('Investimento por dia (R$)', line(data.daily, 'spend', brl))}${card('Leads por dia', line(data.daily, 'leads', num))}</div>
-    ${card('CPL por campanha paga (menor é melhor)', bars(paid.map((c) => ({ label: c.campaign, values: [Number(c.cpl ?? 0)] })), brl))}
-    ${card('Campanhas', table(['Campanha', 'Investimento', 'Impr.', 'Cliques', 'CTR', 'Leads', 'MQL', 'CPL', 'Clientes', 'CPA', 'Receita', 'ROAS'],
-      data.campaigns.map((c) => [esc(c.campaign), brl(c.spend), num(c.impressions), num(c.clicks), c.ctr == null ? '—' : c.ctr + '%', num(c.leads), num(c.mqls), brl(c.cpl), num(c.customers), brl(c.cpa), brl(c.revenue), c.roas == null ? '—' : c.roas + 'x'])))}`;
-  },
-  agente() {
-    return card('Pergunte ao agente', `<form id="ask"><input name="q" maxlength="300" value="Onde estou desperdiçando verba?" aria-label="Pergunta"><button class="primary">Analisar</button></form>
-      <p class="muted">Regras calculam os problemas; o modelo (Llama 3.3 no Workers AI) consulta ferramentas e interpreta. Se a IA falhar, a resposta sai só das regras.</p>`) + `<div id="answer">${lastAnalysis ?? ''}</div>`;
-  },
-  leads() {
-    return card('Testar o pipeline de leads', `<form id="lead"><input name="name" placeholder="Nome fictício" required><input name="email" placeholder="email@example.com" required><input name="job_title" placeholder="Cargo (ex.: CFO)"><input name="company_size" type="number" min="1" placeholder="Nº de colaboradores"><textarea name="message" placeholder="Mensagem (a IA avalia a intenção)"></textarea><input class="hp" name="website" tabindex="-1" autocomplete="off"><button class="primary">Enviar (POST /leads)</button></form><p class="muted">Use apenas dados fictícios. Envie o mesmo e-mail duas vezes para ver a deduplicação.</p><pre id="out" hidden></pre>`)
-      + card('Leads recentes (dados mascarados)', table(['Lead', 'E-mail', 'Score', 'Temp.', 'Segmento', 'Status', 'Vendedor', 'Envios', 'HubSpot'], data.recent_leads.map((l) => [esc(l.name), esc(l.email), `<span title="${esc(l.qualification_reason)}">${l.score}</span>`, esc(l.temperature), esc(l.segment), esc(l.status), esc(l.owner), l.submissions, l.hubspot_synced_at ? 'sincronizado' : 'pendente'])))
-      + `<div class="two">${card('Log de ingestão', table(['Origem', 'Resultado'], data.ingestions.map((i) => [esc(i.source), esc(i.outcome)])))}${card('Log de integrações', table(['Integração', 'Ação', 'Status'], data.integration_logs.map((i) => [esc(i.integration), esc(i.action), esc(i.status)])))}</div>`;
-  },
-  atrib() {
-    const f = data.funnel;
-    return card('Funil de eventos no site', bars([['Visitas (page_view)', f.page_view], ['Início do formulário', f.form_start], ['Lead (generate_lead)', f.generate_lead]].map(([label, v]) => ({ label, values: [v] })), num))
-      + card('Leads atribuídos: primeiro toque × último toque', `<div class="legend"><em style="background:var(--s1)"></em>Primeiro toque<em style="background:var(--s2)"></em>Último toque</div>` + bars(data.attribution.map((a) => ({ label: a.channel, values: [a.first_touch_leads, a.last_touch_leads] })), num))
-      + card('Receita atribuída', table(['Canal', 'Primeiro toque', 'Último toque'], data.attribution.map((a) => [esc(a.channel), brl(a.first_touch_revenue), brl(a.last_touch_revenue)])));
-  },
-  eventos() {
-    return card('Relatório de eventos', table(['Evento', 'Data', 'Local', 'Inscritos', 'Capacidade', 'Check-ins', 'Presença', 'Clientes', 'Receita', 'Custo'], data.events.map((e) => [esc(e.name), new Date(e.starts_at).toLocaleDateString('pt-BR'), esc(e.location), e.registered, e.capacity, e.checked_in, e.attendance_rate == null ? '—' : e.attendance_rate + '%', e.customers, brl(e.revenue), brl(e.cost)])))
-      + card('Check-in (equipe)', `<form id="checkin"><input name="ticket_code" placeholder="Código do ingresso (TKT-…)" required><input name="key" type="password" placeholder="Chave de administrador" autocomplete="off" required><button class="primary">Fazer check-in</button></form><p class="muted">Inscreva-se pela landing page para gerar um ingresso.</p><pre id="out" hidden></pre>`);
-  },
-};
-
-const show = (x) => { const o = $('#out'); o.hidden = false; o.textContent = typeof x === 'string' ? x : JSON.stringify(x, null, 2); };
-function render() {
-  if (!data) return;
-  $('#view').innerHTML = views[tab]();
-  $('#ask')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'Analisando…';
-    try {
-      const a = await api('/agent/analyze', { method: 'POST', body: JSON.stringify({ question: e.target.q.value, days: Number($('#days').value) }) });
-      lastAnalysis = card('Resposta', `<p>${esc(a.summary)}</p><ul>${a.actions.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p class="muted">${esc(a.caveats)}<br>Provedor: ${esc(a.provider)} · Ferramentas usadas: ${esc(a.steps.map((s) => s.tool).join(', ') || 'nenhuma')}</p>`)
-        + card('Problemas detectados (calculados por regras)', table(['Prioridade', 'Campanha', 'Problema', 'Evidência'], a.findings.map((f) => [`<span class="${f.priority}">${f.priority}</span>`, esc(f.campaign), esc(f.problem), esc(f.evidence)]), 'text'));
-    } catch (err) { lastAnalysis = card('Não foi possível analisar', esc(err.message)); }
-    render();
-  });
-  $('#lead')?.addEventListener('submit', async (e) => {
-    e.preventDefault(); show('Enviando…');
-    try {
-      const r = await api('/leads', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
-      await load(); show(r);
-    } catch (err) { show(err.message); }
-  });
-  $('#checkin')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    try { const r = await api('/events/checkin', { method: 'POST', headers: { 'x-admin-key': e.target.key.value }, body: JSON.stringify({ ticket_code: e.target.ticket_code.value }) }); await load(); show(r); }
-    catch (err) { show(err.message); }
-  });
-}
 async function load() {
-  $('#status').textContent = 'Carregando dados…';
+  const key = 'voyora_dash_' + $('#days').value;
   try {
     data = await api('/dashboard?days=' + $('#days').value);
-    $('#status').textContent = `Período: ${data.period.from.split('-').reverse().join('/')} a ${data.period.to.split('-').reverse().join('/')}`;
-    render();
-  } catch (e) { $('#status').textContent = 'Erro ao carregar: ' + e.message; }
+    notice = '';
+    try { localStorage.setItem(key, JSON.stringify(data)); } catch { /* sem armazenamento */ }
+  } catch (e) {
+    // Se a API falhar no meio de uma apresentação, mostra a última leitura salva neste navegador.
+    try { data = JSON.parse(localStorage.getItem(key)); } catch { data = null; }
+    notice = data ? 'Sem resposta da API. Mostrando a última leitura salva neste navegador.' : 'Não foi possível carregar os dados: ' + e.message;
+  }
 }
-document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
-  tab = b.dataset.tab;
-  document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', x === b));
-  render();
-}));
-$('#days').addEventListener('change', () => { lastAnalysis = undefined; load(); });
-load();
+
+const current = () => (location.hash.slice(1) in views ? location.hash.slice(1) : 'painel');
+function render() {
+  const tab = current();
+  $$('nav a').forEach((a) => a.toggleAttribute('aria-current', false));
+  $(`nav a[href="#${tab}"]`).setAttribute('aria-current', 'page');
+  const view = $('#view');
+  if (!data) { view.innerHTML = `<div class="panel">${notice ? esc(notice) + ' <button onclick="location.reload()">Tentar de novo</button>' : '<div class="thinking"><i></i>Carregando dados do banco</div>'}</div>`; return; }
+  view.innerHTML = (notice ? `<p class="panel">${esc(notice)}</p>` : '') + views[tab].html();
+  views[tab].bind?.(view);
+}
+
+const head = (title, text, extra = '') => `<div class="head"><div><h1>${title}</h1><p>${text}</p></div>${extra}</div>`;
+
+// Elemento principal: o funil desenhado como uma rota de voo.
+function route() {
+  const t = data.totals;
+  const stops = [['Cliques em anúncios', t.clicks], ['Leads', t.leads], ['Leads qualificados', t.mqls], ['Clientes', t.customers]];
+  const pos = [[60, 170], [390, 110], [720, 150], [1040, 80]];
+  const rate = (i) => stops[i][1] ? (100 * stops[i + 1][1] / stops[i][1]).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : '—';
+  const path = 'M60 170 C160 40 290 30 390 110 S620 250 720 150 S940 0 1040 80';
+  return `<section class="route"><h2>Do clique ao cliente</h2>
+  <svg viewBox="0 0 1100 250" role="img" aria-label="${stops.map(([l, v]) => `${l}: ${num(v)}`).join(', ')}">
+    <path class="path" d="${path}"/>
+    <g><text font-size="28" style="fill:#ffb81c" text-anchor="middle" dy="10">✈<animateMotion dur="3.2s" fill="freeze" rotate="auto" keyPoints="0;.955" keyTimes="0;1" calcMode="spline" keySplines=".4 0 .2 1" path="${path}"/></text></g>
+    ${stops.map(([label, v], i) => { const [x, y] = pos[i]; return `<circle class="dot" cx="${x}" cy="${y}" r="8"/><text class="big" x="${x - 14}" y="${y + 52}">${num(v)}</text><text class="lbl" x="${x - 14}" y="${y + 76}">${label}</text>`; }).join('')}
+    ${[[225, 40], [555, 240], [880, 22]].map(([x, y], i) => `<text class="rate" x="${x}" y="${y}" text-anchor="middle">${rate(i)} avançam</text>`).join('')}
+  </svg>
+  <ol>${stops.map(([l, v]) => `<li><b>${num(v)}</b><span>${l}</span></li>`).join('')}</ol></section>`;
+}
+
+function kpi(label, key, fmt, better) {
+  const now = data.totals[key], prev = data.previous_totals[key];
+  let delta = '<em>sem base anterior</em>';
+  if (now != null && prev) {
+    const p = (now - prev) / prev * 100;
+    const cls = !better ? '' : (p > 0) === (better === 'up') ? 'up' : 'down';
+    delta = `<em class="${cls}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p).toFixed(0)}% no período</em>`;
+  }
+  return `<div class="kpi"><span>${label}</span><b>${fmt(now)}</b>${delta}</div>`;
+}
+
+// Gráfico de área com leitura por ponto ao passar o mouse ou tocar.
+function area(key) {
+  const rows = data.daily, W = 600, H = 220, max = Math.max(...rows.map((r) => Number(r[key])), 1) * 1.1;
+  const x = (i) => i * W / Math.max(rows.length - 1, 1), y = (v) => H - 4 - (H - 24) * v / max;
+  const pts = rows.map((r, i) => `${x(i).toFixed(1)},${y(Number(r[key])).toFixed(1)}`).join(' ');
+  return `<div class="chart" data-key="${key}">
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="g-${key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3fd0" stop-opacity=".3"/><stop offset="1" stop-color="#1f3fd0" stop-opacity="0"/></linearGradient></defs>
+      ${[.33, .66, 1].map((f) => `<line class="grid" x1="0" x2="${W}" y1="${y(max / 1.1 * f)}" y2="${y(max / 1.1 * f)}"/>`).join('')}
+      <polygon fill="url(#g-${key})" points="0,${H} ${pts} ${W},${H}"/>
+      <polyline fill="none" stroke="#1f3fd0" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${pts}"/>
+    </svg>
+    <span class="ylab" style="left:0;top:0">máx. ${key === 'spend' ? brl(max / 1.1, 0) : num(Math.round(max / 1.1))}</span>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>${dm(rows[0].date)}</span><span>${dm(rows.at(-1).date)}</span></div>
+    <div class="cursor" hidden></div><div class="tip" hidden></div></div>`;
+}
+function bindCharts(el) {
+  $$('.chart', el).forEach((c) => {
+    const tip = $('.tip', c), cur = $('.cursor', c), key = c.dataset.key;
+    c.onpointermove = (e) => {
+      const box = c.getBoundingClientRect();
+      const i = Math.max(0, Math.min(data.daily.length - 1, Math.round((e.clientX - box.left) / box.width * (data.daily.length - 1))));
+      const left = i / Math.max(data.daily.length - 1, 1) * box.width, r = data.daily[i];
+      tip.hidden = cur.hidden = false;
+      tip.textContent = `${dm(r.date)}: ${key === 'spend' ? brl(r[key]) : num(r[key]) + ' leads'}`;
+      tip.style.left = Math.max(60, Math.min(box.width - 60, left)) + 'px'; tip.style.top = '40px'; cur.style.left = left + 'px';
+    };
+    c.onpointerleave = () => { tip.hidden = cur.hidden = true; };
+  });
+}
+
+function cplRanking() {
+  const paid = data.campaigns.filter((c) => Number(c.spend) > 0).sort((a, b) => Number(a.cpl ?? Infinity) - Number(b.cpl ?? Infinity));
+  const spend = paid.reduce((t, c) => t + Number(c.spend), 0), leads = paid.reduce((t, c) => t + Number(c.leads), 0);
+  const avg = leads ? spend / leads : 0, max = Math.max(...paid.map((c) => Number(c.cpl ?? 0)), avg, 1);
+  return paid.map((c) => `<div class="rank"><span>${esc(c.campaign)}</span><div class="track"><i class="${Number(c.cpl) > 2 * avg ? 'worst' : ''}" style="width:${100 * Number(c.cpl ?? 0) / max}%"></i><u style="left:${100 * avg / max}%" title="média ${brl(avg)}"></u></div><b>${brl(c.cpl)}</b></div>`).join('')
+    + `<p class="note">A linha vertical é o CPL médio pago: ${brl(avg)}. Vermelho passa do dobro da média.</p>`;
+}
+
+const roasPill = (v) => v == null ? '—' : `<span class="pill ${v >= 3 ? 'good' : v < 1 ? 'bad' : 'warn'}">${times(v)}</span>`;
+
+views.painel = {
+  html() {
+    const t = data.totals;
+    const worst = data.campaigns.filter((c) => Number(c.spend) > 0).sort((a, b) => Number(b.cpl ?? 0) - Number(a.cpl ?? 0))[0];
+    return head('Marketing Intelligence', `De ${dm(data.period.from)} a ${dm(data.period.to)}: ${brl(t.spend, 0)} investidos, ${num(t.leads)} leads e ${brl(t.revenue, 0)} em receita atribuída.`,
+      worst ? `<a href="#agente"><button class="btn">Perguntar ao agente o que corrigir</button></a>` : '')
+      + route()
+      + `<div class="kpis">${kpi('Investimento', 'spend', (v) => brl(v, 0))}${kpi('Leads', 'leads', num, 'up')}${kpi('Custo por lead', 'cpl', brl, 'down')}${kpi('Clientes', 'customers', num, 'up')}${kpi('Custo por cliente', 'cpa', (v) => brl(v, 0), 'down')}${kpi('Retorno (ROAS)', 'roas', times, 'up')}</div>
+      <div class="split"><section class="panel"><h2>Investimento por dia</h2>${area('spend')}</section><section class="panel"><h2>Leads por dia</h2>${area('leads')}</section></div>
+      <section class="panel"><h2>Custo por lead em cada campanha paga</h2>${cplRanking()}</section>
+      <section class="panel"><h2>Todas as campanhas</h2><div class="scroll"><table><thead><tr>${['Campanha', 'Investimento', 'Impressões', 'Cliques', 'CTR', 'Leads', 'CPL', 'Clientes', 'CPA', 'Receita', 'ROAS'].map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>
+      ${data.campaigns.map((c) => `<tr><td>${esc(c.campaign)}</td><td>${brl(c.spend, 0)}</td><td>${num(c.impressions)}</td><td>${num(c.clicks)}</td><td>${c.ctr == null ? '—' : num(c.ctr) + '%'}</td><td>${num(c.leads)}</td><td>${brl(c.cpl)}</td><td>${num(c.customers)}</td><td>${brl(c.cpa, 0)}</td><td>${brl(c.revenue, 0)}</td><td>${roasPill(c.roas == null ? null : Number(c.roas))}</td></tr>`).join('')}
+      </tbody></table></div><p class="note">Clientes e receita são dos leads criados no período. Os mais recentes ainda não tiveram tempo de fechar.</p></section>`;
+  },
+  bind: bindCharts,
+};

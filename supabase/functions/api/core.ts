@@ -98,14 +98,14 @@ export function diagnose(current: Campaign[], previous: Campaign[]): Finding[] {
       action: 'Reduzir orçamento em 30–50%, revisar segmentação e oferta antes de escalar.' });
     const ctrNow = Number(c.ctr ?? 0), ctrPrev = Number(prev?.ctr ?? 0);
     if (ctrPrev > 0 && ctrNow < ctrPrev * 0.7) out.push({ campaign: c.campaign, priority: 'alta', problem: 'Queda de CTR (possível fadiga de criativo)',
-      evidence: `CTR caiu de ${ctrPrev}% para ${ctrNow}% em relação ao período anterior`,
+      evidence: `CTR caiu de ${ctrPrev.toLocaleString('pt-BR')}% para ${ctrNow.toLocaleString('pt-BR')}% em relação ao período anterior`,
       action: 'Testar novos criativos e revisar frequência do público.' });
     if (roas < 1 && Number(c.customers) <= 1) out.push({ campaign: c.campaign, priority: 'media', problem: 'Retorno abaixo do investimento',
-      evidence: `ROAS ${roas} com ${c.customers} cliente(s); ciclo B2B pode atrasar a receita`,
+      evidence: `ROAS ${roas.toLocaleString('pt-BR')} com ${c.customers} cliente(s); ciclo B2B pode atrasar a receita`,
       action: 'Acompanhar por coorte de 90 dias e conferir a qualidade dos leads no CRM.' });
     // Nunca recomendar escala para campanha que já tem um alerta.
     if (!out.some((f) => f.campaign === c.campaign) && roas >= 4 && avgCpl && cpl !== null && cpl <= avgCpl) out.push({ campaign: c.campaign, priority: 'baixa', problem: 'Oportunidade de escala',
-      evidence: `ROAS ${roas} e CPL ${brl(cpl)}`, action: 'Aumentar orçamento em 15–20% e monitorar o CPL semanalmente.' });
+      evidence: `ROAS ${roas.toLocaleString('pt-BR')} e CPL ${brl(cpl)}`, action: 'Aumentar orçamento em 15–20% e monitorar o CPL semanalmente.' });
   }
   const rank = { alta: 0, media: 1, baixa: 2 };
   return out.sort((a, b) => rank[a.priority] - rank[b.priority]);

@@ -1,31 +1,51 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Voyora · Viagens corporativas sob controle (demo)</title><link rel="stylesheet" href="styles.css"></head><body>
-<header><h1>Voyora (empresa fictícia)</h1><p>Viagens e despesas corporativas sob controle. <a href="index.html">← Voltar ao painel</a></p></header>
-<main><div class="two">
-<section class="card"><h2>Peça uma demonstração</h2><form id="lead">
-<input name="name" placeholder="Nome fictício" required><input name="email" placeholder="email@example.com" required><input name="company" placeholder="Empresa"><input name="job_title" placeholder="Cargo"><input name="company_size" type="number" min="1" placeholder="Nº de colaboradores"><textarea name="message" placeholder="Como podemos ajudar?"></textarea><input class="hp" name="website" tabindex="-1" autocomplete="off"><button class="primary">Quero uma demonstração</button></form><p id="r1" role="status"></p></section>
-<section class="card"><h2>Workshop online: despesas sob controle</h2><form id="event"><input name="name" placeholder="Nome fictício" required><input name="email" placeholder="email@example.com" required><button class="primary">Inscrever-me</button></form><p id="r2" role="status"></p></section>
-</div>
-<section class="card"><h2>Eventos enviados (tracking ao vivo / dataLayer)</h2><pre id="log"></pre></section></main>
+<title>Voyora | Viagem corporativa sem planilha (demonstração)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+<style>#event{align-content:start}#evento .pass{grid-template-columns:minmax(0,1fr) 150px}#evento .pass>div{padding:16px}</style></head><body>
+<header class="top">
+  <div class="wrap bar"><a class="logo" href="landing.html">Voyora<small>Empresa fictícia</small></a><a href="index.html"><button>Voltar ao painel</button></a></div>
+  <div class="wrap hero">
+    <div><h1>Viagem corporativa sem planilha</h1><p>Reserva, política, reembolso e prestação de contas no mesmo lugar, para o financeiro fechar o mês sem correr atrás de recibo.</p></div>
+    <section class="panel"><h2>Peça uma demonstração</h2>
+      <form id="lead" style="margin-top:14px"><label>Nome fictício<input name="name" required></label><label>E-mail de teste<input name="email" type="email" placeholder="voce@example.com" required></label><label>Empresa<input name="company"></label><label>Cargo<input name="job_title"></label><label>Colaboradores<input name="company_size" type="number" min="1"></label><label>Como podemos ajudar?<textarea name="message" rows="2"></textarea></label><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn">Quero uma demonstração</button></form>
+      <p id="r1" role="status"></p></section>
+  </div>
+</header>
+<main class="wrap">
+  <section class="panel split" id="evento" style="margin:28px 0 18px">
+    <div><h2>Workshop online: despesas sob controle</h2><p class="note">31 de janeiro de 2027, gratuito. Inscreva-se e receba um ingresso para testar o check-in.</p>
+      <ul><li>Como escrever uma política de viagens que o time cumpre</li><li>Como tirar o reembolso da planilha</li><li>Quais números o financeiro precisa ver no fim do mês</li></ul><div id="r2" role="status"></div></div>
+    <form id="event"><label>Nome fictício<input name="name" required></label><label>E-mail de teste<input name="email" type="email" placeholder="voce@example.com" required></label><button class="btn">Inscrever-me</button></form>
+  </section>
+  <details class="panel"><summary>Ver o que o site está rastreando agora</summary><p class="note">Eventos enviados à API e ao dataLayer, com as UTMs desta visita.</p><pre id="log"></pre></details>
+</main>
 <script src="config.js"></script>
 <script>document.addEventListener('mt:event', (e) => { document.getElementById('log').textContent += JSON.stringify(e.detail) + '\n'; });</script>
 <script src="tracker.js"></script>
 <script>
 mt.track('page_view');
 let started = false;
-document.getElementById('lead').addEventListener('focusin', () => { if (!started) { started = true; mt.track('form_start'); } });
+const byId = (id) => document.getElementById(id);
+const safe = (v) => String(v).replace(/[^\w-]/g, '');
+byId('lead').addEventListener('focusin', () => { if (!started) { started = true; mt.track('form_start'); } });
 async function post(path, form, out, event) {
-  const el = document.getElementById(out); el.textContent = 'Enviando…';
+  const el = byId(out), btn = form.querySelector('button');
+  btn.disabled = true; el.textContent = 'Enviando';
   const body = { ...Object.fromEntries(new FormData(form)), ...mt.utm, anonymous_id: mt.anonymous_id };
   try {
     const r = await fetch(window.API_URL + path, { method: 'POST', body: JSON.stringify(body) });
     const j = await r.json();
-    if (!r.ok) { el.textContent = j.error + (j.fields ? ': ' + Object.values(j.fields).join(', ') : ''); return; }
-    mt.track(event);
-    el.textContent = j.ticket_code ? 'Inscrição confirmada. Ingresso: ' + j.ticket_code : j.outcome === 'already_registered' ? 'Este e-mail já está inscrito.' : 'Recebido! Em breve entraremos em contato.';
-  } catch { el.textContent = 'Falha de rede. Tente novamente.'; }
+    if (!r.ok) el.textContent = j.error + (j.fields ? ': ' + Object.values(j.fields).join(', ') : '');
+    else {
+      mt.track(event);
+      if (j.ticket_code) el.innerHTML = '<article class="pass"><div><h3>Inscrição confirmada</h3><div class="leg"><strong>Você</strong><s></s><strong>Workshop</strong></div><p class="note">Guarde o código para o check-in.</p></div><div class="stub"><span>Ingresso</span><strong>' + safe(j.ticket_code) + '</strong></div></article>';
+      else el.textContent = j.outcome === 'already_registered' ? 'Este e-mail já está inscrito.' : 'Recebido. Em breve entraremos em contato.';
+    }
+  } catch { el.textContent = 'Falha de rede. Tente de novo.'; }
+  btn.disabled = false;
 }
-document.getElementById('lead').addEventListener('submit', (e) => { e.preventDefault(); post('/leads', e.target, 'r1', 'generate_lead'); });
-document.getElementById('event').addEventListener('submit', (e) => { e.preventDefault(); post('/events/workshop-despesas-2027/register', e.target, 'r2', 'event_registration'); });
+byId('lead').addEventListener('submit', (e) => { e.preventDefault(); post('/leads', e.target, 'r1', 'generate_lead'); });
+byId('event').addEventListener('submit', (e) => { e.preventDefault(); post('/events/workshop-despesas-2027/register', e.target, 'r2', 'event_registration'); });
 </script></body></html>
