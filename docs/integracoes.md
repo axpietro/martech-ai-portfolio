@@ -1,6 +1,8 @@
 # Como conectar o que depende de credenciais
 
 ## HubSpot (hoje em simulação)
+
+Na conta de demonstração já existem as 7 propriedades `martech_*` e 5 contatos fictícios, criados pelo conector do HubSpot no Claude, não pela API deste projeto.
 1. Criar as propriedades de contato (texto, exceto a nota, que é número): `martech_lead_score`, `martech_temperature`, `martech_segment`, `martech_utm_source`, `martech_utm_medium`, `martech_utm_campaign`, `martech_sales_rep`.
 2. Em Settings → Integrations, criar um app privado com os escopos `crm.objects.contacts.read` e `crm.objects.contacts.write`.
 3. No Supabase (Edge Functions → Secrets), criar `HUBSPOT_TOKEN`. Não cole o token em código ou chat.

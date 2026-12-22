@@ -2,6 +2,8 @@
 
 Plataforma de marketing B2B de uma empresa fictícia de viagens corporativas ("Voyora"): dashboard, agente de IA, captação e qualificação de leads, HubSpot, atribuição e eventos. **Todos os dados são fictícios** e o custo recorrente é zero.
 
+**Demo no ar:** https://martech-ai-portfolio.vercel.app (publicada na Vercel a partir de `web/`)
+
 ## O que tem aqui
 - **Marketing Intelligence:** investimento, leads, CPL, CPA, ROAS e conversão por campanha
 - **Agente de IA** com chamada de ferramentas, e **servidor MCP** para usar o Claude como analista

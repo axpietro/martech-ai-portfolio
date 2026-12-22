@@ -14,7 +14,7 @@ Seja direto: os projetos foram construídos com ajuda de IA (Claude). Para uma v
 - **Ferramentas de IA:** "Uso Claude para construir. No projeto há um agente com chamada de ferramentas, um servidor MCP e um LLM aberto no Workers AI." Some as outras que você realmente usa.
 - **Python ou JavaScript:** "A API é em TypeScript, o front em JavaScript, e há scripts e o servidor MCP em Python." Diga o seu nível real.
 - **Banco de dados:** "Postgres no Supabase: modelagem, índices, funções SQL e RLS."
-- **GitHub e portfólio:** link do repositório e da demo.
+- **GitHub e portfólio:** link do repositório e da demo (https://martech-ai-portfolio.vercel.app).
 
 ## Por módulo
 | Módulo | Demonstre | Pergunta provável | Resposta curta |
