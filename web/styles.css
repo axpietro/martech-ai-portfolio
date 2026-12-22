@@ -8,7 +8,7 @@ button,select,input,textarea{font:inherit;color:inherit;background:var(--card);b
 button{cursor:pointer}button.primary,nav button[aria-selected=true]{background:var(--s1);border-color:var(--s1);color:#fff}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px;min-width:0}
-.grid .card{margin:0}.kpi b{display:block;font-size:24px}.kpi span,.muted{color:var(--muted);font-size:13px}
+.grid .card{margin:0}.kpi b{display:block;font-size:20px;white-space:nowrap}.kpi span,.muted{color:var(--muted);font-size:13px}
 .up{color:var(--good)}.down{color:var(--bad)}
 h2{font-size:16px;margin:0 0 10px}.scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:500}
