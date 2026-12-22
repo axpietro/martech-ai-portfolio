@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voyora · Viagens corporativas sob controle (demo)</title><link rel="stylesheet" href="styles.css"></head><body>
+<header><h1>Voyora (empresa fictícia)</h1><p>Viagens e despesas corporativas sob controle. <a href="index.html">← Voltar ao painel</a></p></header>
+<main><div class="two">
+<section class="card"><h2>Peça uma demonstração</h2><form id="lead">
+<input name="name" placeholder="Nome fictício" required><input name="email" placeholder="email@example.com" required><input name="company" placeholder="Empresa"><input name="job_title" placeholder="Cargo"><input name="company_size" type="number" min="1" placeholder="Nº de colaboradores"><textarea name="message" placeholder="Como podemos ajudar?"></textarea><input class="hp" name="website" tabindex="-1" autocomplete="off"><button class="primary">Quero uma demonstração</button></form><p id="r1" role="status"></p></section>
+<section class="card"><h2>Workshop online: despesas sob controle</h2><form id="event"><input name="name" placeholder="Nome fictício" required><input name="email" placeholder="email@example.com" required><button class="primary">Inscrever-me</button></form><p id="r2" role="status"></p></section>
+</div>
+<section class="card"><h2>Eventos enviados (tracking ao vivo / dataLayer)</h2><pre id="log"></pre></section></main>
+<script src="config.js"></script>
+<script>document.addEventListener('mt:event', (e) => { document.getElementById('log').textContent += JSON.stringify(e.detail) + '\n'; });</script>
+<script src="tracker.js"></script>
+<script>
+mt.track('page_view');
+let started = false;
+document.getElementById('lead').addEventListener('focusin', () => { if (!started) { started = true; mt.track('form_start'); } });
+async function post(path, form, out, event) {
+  const el = document.getElementById(out); el.textContent = 'Enviando…';
+  const body = { ...Object.fromEntries(new FormData(form)), ...mt.utm, anonymous_id: mt.anonymous_id };
+  try {
+    const r = await fetch(window.API_URL + path, { method: 'POST', body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) { el.textContent = j.error + (j.fields ? ': ' + Object.values(j.fields).join(', ') : ''); return; }
+    mt.track(event);
+    el.textContent = j.ticket_code ? 'Inscrição confirmada. Ingresso: ' + j.ticket_code : j.outcome === 'already_registered' ? 'Este e-mail já está inscrito.' : 'Recebido! Em breve entraremos em contato.';
+  } catch { el.textContent = 'Falha de rede. Tente novamente.'; }
+}
+document.getElementById('lead').addEventListener('submit', (e) => { e.preventDefault(); post('/leads', e.target, 'r1', 'generate_lead'); });
+document.getElementById('event').addEventListener('submit', (e) => { e.preventDefault(); post('/events/workshop-despesas-2027/register', e.target, 'r2', 'event_registration'); });
+</script></body></html>

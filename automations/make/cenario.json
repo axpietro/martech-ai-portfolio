@@ -1,0 +1,12 @@
+{
+  "nome": "MarTech Portfolio - Lead de formulário para API",
+  "gatilho": { "modulo": "gateway:CustomWebHook", "versao": 1 },
+  "acao": {
+    "modulo": "http:MakeRequest",
+    "versao": 4,
+    "metodo": "POST",
+    "url": "https://kebxpycxixsdwtwrnwcm.supabase.co/functions/v1/api/leads",
+    "tipo": "application/json",
+    "corpo": "{\"name\":\"{{1.name}}\",\"email\":\"{{1.email}}\",\"company\":\"{{1.company}}\",\"job_title\":\"{{1.job_title}}\",\"company_size\":\"{{1.company_size}}\",\"utm_source\":\"make\",\"utm_medium\":\"automation\"}"
+  }
+}

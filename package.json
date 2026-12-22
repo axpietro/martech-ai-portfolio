@@ -1,0 +1,7 @@
+{
+  "name": "martech-ai-portfolio",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --experimental-strip-types --test tests/core.test.ts", "test:e2e": "bash tests/e2e.sh" },
+  "engines": { "node": ">=22.6" }
+}

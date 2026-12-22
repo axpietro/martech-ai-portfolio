@@ -1,0 +1,134 @@
+{
+  "id": "martechLeadForm1",
+  "name": "MarTech - Captura de leads",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-form",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        200,
+        300
+      ],
+      "webhookId": "martech-lead-form"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst b = $input.first().json.body || {};\n// normaliza nomes de campo vindos de formulários diferentes\nconst lead = {\n  name: (b.name || b.nome || [b.first_name, b.last_name].filter(Boolean).join(' ')).trim(),\n  email: String(b.email || b['e-mail'] || '').trim().toLowerCase(),\n  company: b.company || b.empresa,\n  job_title: b.job_title || b.cargo,\n  company_size: b.company_size || b.colaboradores,\n  message: b.message || b.mensagem,\n  utm_source: b.utm_source, utm_medium: b.utm_medium, utm_campaign: b.utm_campaign,\n};\nconst payload = JSON.stringify(lead);\nconst signature = 'sha256=' + crypto.createHmac('sha256', $env.WEBHOOK_SECRET).update(payload).digest('hex');\nreturn [{ json: { payload, signature } }];"
+      },
+      "id": "normalizar-e-assinar",
+      "name": "Normalizar e assinar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        420,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://kebxpycxixsdwtwrnwcm.supabase.co/functions/v1/api/webhooks/leads",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-signature",
+              "value": "={{ $json.signature }}"
+            },
+            {
+              "name": "x-source",
+              "value": "n8n"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.payload }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "enviar-para-api",
+      "name": "Enviar para API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        640,
+        300
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.body }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode }}"
+        }
+      },
+      "id": "responder",
+      "name": "Responder",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        860,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalizar e assinar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar e assinar": {
+      "main": [
+        [
+          {
+            "node": "Enviar para API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar para API": {
+      "main": [
+        [
+          {
+            "node": "Responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
