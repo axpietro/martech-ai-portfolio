@@ -4,9 +4,10 @@ import { maskEmail, toHubSpot } from './core.ts';
 
 // Distribuição e segmentação: nota, temperatura, segmento, UTMs e vendedor vão como propriedades do contato.
 // Upsert em lote por e-mail na API v3. Sem HUBSPOT_TOKEN roda em modo simulação (dry run).
-export async function syncHubSpot(limit = 10) {
-  const leads = await must(db.from('leads').select('*, sales_reps(name)').is('hubspot_synced_at', null)
-    .order('created_at', { ascending: false }).limit(Math.min(Math.max(limit, 1), 100))) as Record<string, any>[];
+export async function syncHubSpot(limit = 10, leadId?: number) {
+  let query = db.from('leads').select('*, sales_reps(name)').eq('is_test', false);
+  query = leadId ? query.eq('id', leadId) : query.is('hubspot_synced_at', null);
+  const leads = await must(query.order('created_at', { ascending: false }).limit(Math.min(Math.max(limit, 1), 100))) as Record<string, any>[];
   const inputs = leads.map((l) => ({ idProperty: 'email', id: l.email, properties: toHubSpot(l) }));
   const token = Deno.env.get('HUBSPOT_TOKEN');
   const log = (status: string, detail: unknown) => must(db.from('integration_logs').insert({ integration: 'hubspot', action: 'contacts.upsert', status, detail }));

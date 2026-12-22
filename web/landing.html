@@ -1,51 +1,86 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Voyora | Viagem corporativa sem planilha (demonstração)</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="styles.css">
-<style>#event{align-content:start}#evento .pass{grid-template-columns:minmax(0,1fr) 150px}#evento .pass>div{padding:16px}</style></head><body>
-<header class="top">
-  <div class="wrap bar"><a class="logo" href="landing.html">Voyora<small>Empresa fictícia</small></a><a href="index.html"><button>Voltar ao painel</button></a></div>
-  <div class="wrap hero">
-    <div><h1>Viagem corporativa sem planilha</h1><p>Reserva, política, reembolso e prestação de contas no mesmo lugar, para o financeiro fechar o mês sem correr atrás de recibo.</p></div>
-    <section class="panel"><h2>Peça uma demonstração</h2>
-      <form id="lead" style="margin-top:14px"><label>Nome fictício<input name="name" required></label><label>E-mail de teste<input name="email" type="email" placeholder="voce@example.com" required></label><label>Empresa<input name="company"></label><label>Cargo<input name="job_title"></label><label>Colaboradores<input name="company_size" type="number" min="1"></label><label>Como podemos ajudar?<textarea name="message" rows="2"></textarea></label><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn">Quero uma demonstração</button></form>
-      <p id="r1" role="status"></p></section>
-  </div>
-</header>
-<main class="wrap">
-  <section class="panel split" id="evento" style="margin:28px 0 18px">
-    <div><h2>Workshop online: despesas sob controle</h2><p class="note">31 de janeiro de 2027, gratuito. Inscreva-se e receba um ingresso para testar o check-in.</p>
-      <ul><li>Como escrever uma política de viagens que o time cumpre</li><li>Como tirar o reembolso da planilha</li><li>Quais números o financeiro precisa ver no fim do mês</li></ul><div id="r2" role="status"></div></div>
-    <form id="event"><label>Nome fictício<input name="name" required></label><label>E-mail de teste<input name="email" type="email" placeholder="voce@example.com" required></label><button class="btn">Inscrever-me</button></form>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prumo | Viagens e despesas da empresa</title>
+<meta name="description" content="Reserva, aprovação e prestação de contas de viagens corporativas no mesmo lugar.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230E7C66'/%3E%3Cpath d='M16 5v13' stroke='white' stroke-width='2.5'/%3E%3Cpath d='M16 28l-6-10h12z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="nav"><a class="logo" href="landing.html"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0E7C66"/><path d="M16 5v13" stroke="#fff" stroke-width="2.5"/><path d="M16 28l-6-10h12z" fill="#fff"/></svg>Prumo</a>
+  <nav><a href="#como">O que resolve</a><a href="#workshop">Workshop</a><a class="button primary" href="#demo">Agendar demonstração</a></nav></header>
+<main>
+  <section class="hero">
+    <div class="pitch">
+      <h1>Feche o mês sem caçar recibo</h1>
+      <p>A Prumo junta reserva, aprovação e prestação de contas das viagens da empresa. A política é aplicada na hora da compra, não depois.</p>
+      <div class="trip" aria-label="Exemplo de viagem aprovada">
+        <div class="leg"><div><b>CNF</b><span>Belo Horizonte</span></div><i></i><div><b>CGH</b><span>São Paulo</span></div></div>
+        <ul><li><span>Voo de ida e volta</span><b>R$ 842,00</b></li><li><span>Hotel, 2 noites</span><b>R$ 618,00</b></li><li><span>Recibos anexados</span><b>3 de 3</b></li></ul>
+        <p class="stamp">Aprovada dentro da política</p>
+      </div>
+    </div>
+    <section class="signup" id="demo"><h2>Agende uma demonstração</h2>
+      <form id="lead">
+        <div class="grid2"><label>Nome<input name="name" autocomplete="off" required></label><label>E-mail de trabalho<input name="email" type="email" autocomplete="off" required></label>
+        <label>Empresa<input name="company"></label><label>Cargo<input name="job_title"></label></div>
+        <label>Colaboradores<input name="company_size" type="number" min="1"></label>
+        <label>O que você precisa resolver?<textarea name="message" rows="3" maxlength="1000"></textarea></label>
+        <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button class="primary">Agendar demonstração</button><p class="status" role="status"></p>
+        <p class="fine">Site de demonstração: use dados fictícios.</p>
+      </form></section>
   </section>
-  <details class="panel"><summary>Ver o que o site está rastreando agora</summary><p class="note">Eventos enviados à API e ao dataLayer, com as UTMs desta visita.</p><pre id="log"></pre></details>
+  <section class="features" id="como">
+    <div><h3>Política antes da compra</h3><p>Limites de passagem e hotel aparecem na busca. O que foge da regra pede aprovação.</p></div>
+    <div><h3>Recibo na hora</h3><p>Cada despesa entra com comprovante, presa à viagem a que pertence.</p></div>
+    <div><h3>Fechamento sem planilha</h3><p>O financeiro vê o gasto por centro de custo sem consolidar arquivo nenhum.</p></div>
+  </section>
+  <section class="workshop" id="workshop">
+    <div><h2>Workshop online: despesas sob controle</h2><p>31 de janeiro de 2027, gratuito. Como escrever uma política de viagens que o time cumpre e o que o financeiro precisa ver no fim do mês.</p></div>
+    <form id="event"><label>Nome<input name="name" autocomplete="off" required></label><label>E-mail de trabalho<input name="email" type="email" autocomplete="off" required></label><button class="primary">Inscrever-me</button><p class="status" role="status"></p><div class="ticket" hidden><span>Seu ingresso</span><b></b><button type="button">Copiar código</button></div></form>
+  </section>
 </main>
+<footer>Prumo é uma empresa fictícia. <a href="index.html">Área de marketing</a></footer>
 <script src="config.js"></script>
-<script>document.addEventListener('mt:event', (e) => { document.getElementById('log').textContent += JSON.stringify(e.detail) + '\n'; });</script>
 <script src="tracker.js"></script>
 <script>
 mt.track('page_view');
+const $ = (s, el = document) => el.querySelector(s);
 let started = false;
-const byId = (id) => document.getElementById(id);
-const safe = (v) => String(v).replace(/[^\w-]/g, '');
-byId('lead').addEventListener('focusin', () => { if (!started) { started = true; mt.track('form_start'); } });
-async function post(path, form, out, event) {
-  const el = byId(out), btn = form.querySelector('button');
-  btn.disabled = true; el.textContent = 'Enviando';
-  const body = { ...Object.fromEntries(new FormData(form)), ...mt.utm, anonymous_id: mt.anonymous_id };
+$('#lead').addEventListener('focusin', () => { if (!started) { started = true; mt.track('form_start'); } });
+document.querySelectorAll('a[href="#demo"]').forEach((a) => a.addEventListener('click', () => mt.track('cta_click')));
+async function send(form, path, event, onOk) {
+  const out = $('.status', form), btn = $('button.primary', form), label = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Enviando'; out.textContent = ''; out.classList.remove('bad');
   try {
-    const r = await fetch(window.API_URL + path, { method: 'POST', body: JSON.stringify(body) });
+    const r = await fetch(window.API_URL + path, { method: 'POST', body: JSON.stringify({ ...Object.fromEntries(new FormData(form)), ...mt.utm, anonymous_id: mt.anonymous_id }) });
     const j = await r.json();
-    if (!r.ok) el.textContent = j.error + (j.fields ? ': ' + Object.values(j.fields).join(', ') : '');
-    else {
-      mt.track(event);
-      if (j.ticket_code) el.innerHTML = '<article class="pass"><div><h3>Inscrição confirmada</h3><div class="leg"><strong>Você</strong><s></s><strong>Workshop</strong></div><p class="note">Guarde o código para o check-in.</p></div><div class="stub"><span>Ingresso</span><strong>' + safe(j.ticket_code) + '</strong></div></article>';
-      else el.textContent = j.outcome === 'already_registered' ? 'Este e-mail já está inscrito.' : 'Recebido. Em breve entraremos em contato.';
-    }
-  } catch { el.textContent = 'Falha de rede. Tente de novo.'; }
-  btn.disabled = false;
+    if (!r.ok) throw new Error(j.fields ? Object.values(j.fields).join(', ') : j.error);
+    mt.track(event);
+    onOk(j, out);
+  } catch (e) {
+    out.textContent = e instanceof TypeError ? 'Sem conexão. Tente de novo.' : e.message.charAt(0).toUpperCase() + e.message.slice(1) + '.';
+    out.classList.add('bad');
+  }
+  btn.disabled = false; btn.textContent = label;
 }
-byId('lead').addEventListener('submit', (e) => { e.preventDefault(); post('/leads', e.target, 'r1', 'generate_lead'); });
-byId('event').addEventListener('submit', (e) => { e.preventDefault(); post('/events/workshop-despesas-2027/register', e.target, 'r2', 'event_registration'); });
-</script></body></html>
+$('#lead').addEventListener('submit', (e) => {
+  e.preventDefault();
+  send(e.target, '/leads', 'generate_lead', (_, out) => { out.textContent = 'Pedido recebido. Nosso time entra em contato.'; e.target.reset(); });
+});
+$('#event').addEventListener('submit', (e) => {
+  e.preventDefault();
+  send(e.target, '/events/workshop-despesas-2027/register', 'event_registration', (j, out) => {
+    if (!j.ticket_code) { out.textContent = 'Esse e-mail já está inscrito.'; return; }
+    const box = $('.ticket', e.target);
+    box.hidden = false; $('b', box).textContent = j.ticket_code;
+    $('button', box).onclick = async (ev) => { try { await navigator.clipboard.writeText(j.ticket_code); ev.target.textContent = 'Copiado'; } catch { /* seleção manual */ } };
+    out.textContent = 'Inscrição confirmada.';
+  });
+});
+</script>
+</body>
+</html>

@@ -13,7 +13,12 @@ async function aiIntent(message: string): Promise<{ adjust: number; reason: stri
   return { adjust: Math.max(-15, Math.min(15, Math.round(Number(j.adjust)))), reason: String(j.reason ?? '').slice(0, 200) };
 }
 
-export async function ingestLead(input: LeadInput, source: string) {
+export async function ingestLead(input: LeadInput, source: string): Promise<{ outcome: string; lead: Record<string, any> }> {
+  const started = Date.now();
+  const steps: { name: string; detail: string; ms: number }[] = [];
+  const step = (name: string, detail: string) => steps.push({ name, detail, ms: Date.now() - started });
+  step('Recebido', source);
+  step('Validação', 'campos conferidos');
   const existing = await must(db.from('leads').select('*').eq('email', input.email).maybeSingle()) as Record<string, any> | null;
 
   // Mesclagem: dados novos preenchem lacunas; a origem (UTM) do primeiro cadastro é preservada.
@@ -24,11 +29,14 @@ export async function ingestLead(input: LeadInput, source: string) {
     merged.anonymous_id = existing.anonymous_id ?? input.anonymous_id;
   }
 
+  step('Duplicados', existing ? 'e-mail já existia: dados mesclados' : 'contato novo');
   const rules = scoreLead(merged as LeadInput);
   const ai = input.message ? await aiIntent(input.message) : null;
   const score = Math.max(0, Math.min(100, rules.score + (ai?.adjust ?? 0)));
   const segment = segmentOf(merged.company_size);
   const temperature = temperatureOf(score);
+  if (ai) step('IA leu a mensagem', `${ai.adjust >= 0 ? '+' : ''}${ai.adjust}: ${ai.reason}`);
+  step('Qualificação', `nota ${score} de 100`);
   const reason = [...rules.reasons, ...(ai ? [`${ai.adjust >= 0 ? '+' : ''}${ai.adjust} IA: ${ai.reason}`] : [])].join('; ');
   const advanced = existing && ['sql', 'opportunity', 'customer'].includes(existing.status);
   const row = {
@@ -52,7 +60,9 @@ export async function ingestLead(input: LeadInput, source: string) {
     lead = await must(db.from('leads').update({ owner_id: owner }).eq('id', ins.data.id).select('*, sales_reps(name)').single()) as any;
   }
   const outcome = existing ? 'merged' : 'created';
+  step('Distribuição', lead.sales_reps?.name ? `responsável: ${lead.sales_reps.name}` : 'sem responsável');
   await must(db.from('lead_ingestions').insert({ source, outcome, lead_id: lead.id }));
+  await must(db.from('runs').insert({ source, lead_id: lead.id, status: 'success', steps, duration_ms: Date.now() - started }));
   return { outcome, lead };
 }
 

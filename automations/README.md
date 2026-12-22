@@ -6,7 +6,7 @@ Os dois fluxos fazem o mesmo trabalho (formulário externo → API de leads), pa
 |---|---|---|
 | Hospedagem | própria (open source, sem cobrança por execução) | SaaS, plano Free |
 | Autenticação | assinatura HMAC-SHA256 em `/webhooks/leads` | endpoint público `/leads`, com validação e limite de requisições |
-| Teste feito | execução local, resposta 201 da API | 2 execuções com sucesso; o reenvio foi deduplicado |
+| Teste feito | execução local contra a API publicada, resposta 201 | disparo pela tela de Automações, execução registrada passo a passo |
 
 ## n8n
 Requer Node 24 ou mais novo.
@@ -26,5 +26,5 @@ As duas variáveis `NODE_FUNCTION_ALLOW_BUILTIN` e `N8N_BLOCK_ENV_ACCESS_IN_NODE
 
 ## Make
 `make/cenario.json` é uma **descrição** do cenário, não um blueprint importável. Para recriar: módulo *Custom webhook* seguido de *HTTP > Make a request* com os campos do arquivo.
-Limitação conhecida: o corpo é montado como texto, então aspas digitadas num campo quebram o JSON (a API responde 400). A correção é usar um *Data structure* no módulo HTTP.
+O corpo vai como `x-www-form-urlencoded`, um campo por vez, para que aspas e quebras de linha digitadas não corrompam o envio. O cabeçalho `x-source: make` identifica a execução no painel.
 A URL do webhook não está no repositório de propósito: quem tem a URL consegue disparar o cenário e gastar créditos.

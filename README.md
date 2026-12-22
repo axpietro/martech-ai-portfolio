@@ -1,25 +1,26 @@
-# MarTech AI Portfolio · Artur Pietro
+# Prumo Marketing · Artur Pietro
 
-Plataforma de marketing B2B de uma empresa fictícia de viagens corporativas ("Voyora"): dashboard, agente de IA, captação e qualificação de leads, HubSpot, atribuição e eventos. **Todos os dados são fictícios** e o custo recorrente é zero.
+Operação de marketing B2B de uma empresa fictícia de viagens e despesas corporativas: um site que capta leads e um painel onde o time decide, acompanha e automatiza. **Os dados são fictícios** (mídia de Google, Meta e LinkedIn é simulada) e o custo recorrente é zero.
 
-**Demo no ar:** https://martech-ai-portfolio.vercel.app (publicada na Vercel a partir de `web/`)
+- **Painel:** https://martech-ai-portfolio.vercel.app
+- **Site público:** https://martech-ai-portfolio.vercel.app/landing.html
 
-## O que tem aqui
-- **Marketing Intelligence:** investimento, leads, CPL, CPA, ROAS e conversão por campanha
-- **Agente de IA** com chamada de ferramentas, e **servidor MCP** para usar o Claude como analista
-- **Leads:** API e webhook assinado, validação, deduplicação, pontuação e distribuição
-- **HubSpot:** upsert em lote (em simulação até configurar o token)
-- **Tracking:** UTMs, eventos, primeiro e último toque, `dataLayer`
-- **Eventos:** inscrição, ingresso, check-in e relatório
-- **Automações** em n8n e Make; **scripts Python** para importar CSV e gerar relatório
+## O que dá para fazer
+| Tela | Função |
+|---|---|
+| Hoje | problemas detectados por regras viram decisões; aprovar altera a verba ou gera anúncios com IA, com desfazer |
+| Leads | nota com o motivo de cada ponto, jornada de eventos, cadastro manual, envio ao HubSpot (com token) |
+| Campanhas | gasto e retorno, primeiro x último toque, avaliação de anúncios por IA, gerador de UTM |
+| Automações | cada execução passo a passo; disparo real do cenário no Make |
+| Eventos | inscrição pelo site, ingresso, check-in e retorno |
 
-Stack: TypeScript (Deno), JavaScript, Python, SQL, Supabase, Cloudflare Workers AI, n8n, Make, GitHub Actions.
+Stack: TypeScript (Deno), JavaScript, Python, SQL, Supabase, Cloudflare Workers AI, Make, n8n, Vercel, GitHub Actions. Há também um [servidor MCP](mcp-server/README.md) para usar o Claude como analista.
 
 ## Rodar
 ```bash
 npm test                                   # Node 22.6+
 pip install pytest && pytest -q tests/test_python.py
-ADMIN_KEY=... WEBHOOK_SECRET=... npm run test:e2e   # usa a API publicada e grava dados de teste
+ADMIN_KEY=... WEBHOOK_SECRET=... npm run test:e2e   # usa a API publicada; dispara o Make e grava dados de teste
 python3 -m http.server 8000 -d web         # http://localhost:8000 e /landing.html
 python3 scripts/weekly_report.py 7
 ```

@@ -38,7 +38,11 @@ validação → mesclagem → pontuação por regras → ajuste de IA (±15, só
 ## API
 | Rota | Proteção |
 |---|---|
-| `GET /health`, `GET /dashboard?days=7\|30\|90` | pública, dados pessoais mascarados |
+| `GET /health`, `GET /app?days=7\|30\|90`, `GET /runs`, `GET /leads/:id` | pública, dados pessoais mascarados |
+| `POST /actions/:id/approve\|dismiss\|undo` | pública com limite (demonstração) |
+| `POST /creatives/review`, `POST /automations/send` | pública com limite por minuto e teto diário |
+| `POST /leads/:id/hubspot` | chave do operador |
+| `GET /dashboard?days=` | pública; usada pelo MCP e pelo relatório semanal |
 | `POST /leads`, `/track`, `/events/:slug/register` | limite por IP, validação |
 | `POST /webhooks/leads` | HMAC-SHA256 em `x-signature` |
 | `POST /agent/analyze` | 4/min por IP, 60/dia no total |

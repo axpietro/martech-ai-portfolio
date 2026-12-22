@@ -10,4 +10,4 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - run: curl -fsS "https://kebxpycxixsdwtwrnwcm.supabase.co/functions/v1/api/dashboard?days=7" -o /dev/null
+      - run: curl -fsS "https://kebxpycxixsdwtwrnwcm.supabase.co/functions/v1/api/app?days=7" -o /dev/null

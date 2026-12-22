@@ -2,6 +2,7 @@ import { analyze, performance, range } from './agent.ts';
 import { clean, hmacHex, maskEmail, maskName, safeEqual, sha256Hex, totals, UTM_KEYS, validateLead } from './core.ts';
 import { db, must, secret } from './db.ts';
 import { syncHubSpot } from './hubspot.ts';
+import { decide, HttpError, leadDetail, listRuns, overview, reviewAd, sendViaMake } from './product.ts';
 import { ingestLead, publicLead } from './leads.ts';
 
 const CORS = {
@@ -10,7 +11,6 @@ const CORS = {
   'access-control-allow-headers': 'content-type, x-admin-key, x-signature, x-source',
 };
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: CORS });
-class HttpError extends Error { status: number; constructor(status: number, message: string) { super(message); this.status = status; } }
 
 async function limit(req: Request, scope: string, max: number) {
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'desconhecido';
@@ -26,6 +26,8 @@ async function admin(req: Request) {
 async function body(req: Request): Promise<{ raw: string; data: any }> {
   const raw = await req.text();
   if (raw.length > 10_000) throw new HttpError(413, 'payload muito grande');
+  // curl -d manda JSON com o tipo de formulário: o conteúdo decide.
+  if (req.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded') && !raw.trimStart().startsWith('{')) return { raw, data: Object.fromEntries(new URLSearchParams(raw)) };
   try { return { raw, data: JSON.parse(raw || '{}') }; } catch { throw new HttpError(400, 'JSON inválido'); }
 }
 
@@ -33,6 +35,7 @@ async function lead(data: unknown, source: string) {
   const { lead, errors } = validateLead(data);
   if (!lead) {
     await must(db.from('lead_ingestions').insert({ source, outcome: 'rejected', errors }));
+    await must(db.from('runs').insert({ source, status: 'error', steps: [{ name: 'Recebido', detail: source }, { name: 'Validação', status: 'error', detail: Object.values(errors!).join(', ') }] }));
     return json({ error: 'validação falhou', fields: errors }, 422);
   }
   const { outcome, lead: saved } = await ingestLead(lead, source);
@@ -101,7 +104,8 @@ Deno.serve(async (req) => {
       await limit(req, 'leads', 10);
       const { data } = await body(req);
       if (data.website) return json({ outcome: 'created' }, 201); // honeypot: robôs preenchem, humanos não veem
-      return await lead(data, 'formulario');
+      const origin = req.headers.get('x-source');
+      return await lead(data, origin === 'make' || origin === 'n8n' ? origin : 'formulario');
     }
     if (route === 'POST /webhooks/leads') {
       await limit(req, 'webhook', 60);
@@ -123,6 +127,25 @@ Deno.serve(async (req) => {
       }));
       return json({ ok: true }, 202);
     }
+    if (route === 'GET /app') {
+      await limit(req, 'dashboard', 90);
+      const days = Number(url.searchParams.get('days') ?? 30);
+      return json(await overview([7, 30, 90].includes(days) ? days : 30));
+    }
+    if (route === 'GET /runs') { await limit(req, 'runs', 90); return json(await listRuns()); }
+    const detail = path.match(/^\/leads\/(\d{1,9})$/);
+    if (req.method === 'GET' && detail) { await limit(req, 'detail', 90); return json(await leadDetail(Number(detail[1]))); }
+    const push = path.match(/^\/leads\/(\d{1,9})\/hubspot$/);
+    if (req.method === 'POST' && push) { await admin(req); return json(await syncHubSpot(1, Number(push[1]))); }
+    const act = path.match(/^\/actions\/(\d{1,9})\/(approve|dismiss|undo)$/);
+    if (req.method === 'POST' && act) { await limit(req, 'actions', 20); return json(await decide(Number(act[1]), act[2] as 'approve')); }
+    if (route === 'POST /creatives/review') {
+      await limit(req, 'review', 6);
+      const { count } = await db.from('ai_analyses').select('*', { count: 'exact', head: true }).gte('created_at', new Date(Date.now() - 86400e3).toISOString());
+      if ((count ?? 0) >= 150) throw new HttpError(429, 'limite diário de análises atingido');
+      return json(await reviewAd((await body(req)).data));
+    }
+    if (route === 'POST /automations/send') { await limit(req, 'automation', 4); return json(await sendViaMake((await body(req)).data)); }
     const reg = path.match(/^\/events\/([a-z0-9-]{1,60})\/register$/);
     if (req.method === 'POST' && reg) { await limit(req, 'register', 10); return await register(reg[1], (await body(req)).data); }
     if (route === 'POST /events/checkin') {
@@ -133,7 +156,7 @@ Deno.serve(async (req) => {
       await limit(req, 'agent', 4);
       // Teto diário global: protege a cota gratuita de IA.
       const { count } = await db.from('ai_analyses').select('*', { count: 'exact', head: true }).gte('created_at', new Date(Date.now() - 86400e3).toISOString());
-      if ((count ?? 0) >= 60) throw new HttpError(429, 'limite diário de análises atingido');
+      if ((count ?? 0) >= 150) throw new HttpError(429, 'limite diário de análises atingido');
       const { data } = await body(req);
       const days = [7, 30, 90].includes(Number(data.days)) ? Number(data.days) : 30;
       return json(await analyze(clean(data.question, 300) ?? 'Quais campanhas precisam de atenção?', days));

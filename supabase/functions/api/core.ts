@@ -49,7 +49,7 @@ export function scoreLead(l: Partial<LeadInput>): { score: number; reasons: stri
   if (size >= 500) add(35, 'empresa enterprise'); else if (size >= 50) add(25, 'empresa mid-market'); else add(10, 'empresa pequena ou não informada');
   const job = l.job_title ?? '';
   if (/\b(cfo|ceo|coo|diretor|diretora|head|vp)\b/i.test(job)) add(30, 'cargo decisor');
-  else if (/gerente|coordenador|manager/i.test(job)) add(20, 'cargo influenciador');
+  else if (/gerente|coordena|manager/i.test(job)) add(20, 'cargo influenciador');
   else add(5, 'cargo operacional ou não informado');
   if (/demonstra|demo\b|proposta|orçamento|orcamento|cotaç|contratar|preço|preco/i.test(l.message ?? '')) add(20, 'intenção de compra na mensagem');
   if (l.email && !/@(gmail|hotmail|outlook|yahoo|icloud|live)\./.test(l.email)) add(10, 'e-mail corporativo');

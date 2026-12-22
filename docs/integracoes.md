@@ -8,7 +8,7 @@ Na conta de demonstração já existem as 7 propriedades `martech_*` e 5 contato
 3. No Supabase (Edge Functions → Secrets), criar `HUBSPOT_TOKEN`. Não cole o token em código ou chat.
 4. `curl -X POST $API_URL/hubspot/sync -H "x-admin-key: $ADMIN_KEY" -d '{"limit":10}'`
 
-Há 790 leads fictícios na base; envie lotes pequenos. O envio real ainda não foi testado contra o HubSpot.
+Com o token configurado, a ficha de cada lead ganha o botão "Enviar ao HubSpot" (pede a chave do operador). Há cerca de 800 leads fictícios na base; envie um de cada vez ou em lotes pequenos. O envio real ainda não foi testado contra o HubSpot.
 
 ## API do Claude (opcional, paga)
 Secret `ANTHROPIC_API_KEY` (e `CLAUDE_MODEL`, se quiser). Defina um limite de gasto no console antes.
